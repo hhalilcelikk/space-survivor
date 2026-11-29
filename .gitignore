@@ -1,0 +1,10 @@
+node_modules
+# build copy used by the tests; index.html at the root is the published game
+dist/
+# screenshots and scratch output from the test scripts
+test/out/
+test/trailer/frames/
+test/trailer/clips/
+test/trailer/out/
+__pycache__/
+*.log

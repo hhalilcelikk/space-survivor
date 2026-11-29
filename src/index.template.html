@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050302">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Space Survivor</title>
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body data-screen="title">
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+<div id="touch"></div>
+<div id="stick" aria-hidden="true"><div id="knob"></div></div>
+<div id="hurt"></div>
+<div id="flash"></div>
+
+<div id="hud">
+  <div class="hud-top">
+    <div class="lvbadge"><span>LV</span><b>1</b></div>
+    <div class="xpbar"><i></i></div>
+  </div>
+  <div class="hud-row">
+    <div class="hstat kills" data-icon="kills" data-size="15"><b>0</b></div>
+    <div class="clock"><b>00:00</b><small>G1 · SLAG BELT</small></div>
+    <div class="hud-right">
+      <div class="hstat scrap" data-icon="scrap" data-size="14"><b>0</b></div>
+      <button class="btn pause" aria-label="Pause" data-icon="pause" data-size="15" data-sw="2.6"></button>
+    </div>
+  </div>
+  <div class="slots"></div>
+</div>
+<div id="bossbar"><div class="bb-name">GATEKEEPER</div><div class="bb-bar"><i></i><u style="left:33.3%"></u><u style="left:66.6%"></u></div></div>
+<div id="toast"></div>
+<div id="banner"></div>
+
+<section id="title" class="screen on">
+  <div class="t-top">
+    <p class="t-kicker">A FOUNDRY SURVIVOR</p>
+    <h1 class="t-name"><span>SPACE</span><span>SURVIVOR</span></h1>
+    <div class="t-rule"><i></i><b>RED GIANT FOUNDRY</b><i></i></div>
+  </div>
+  <div class="t-bottom">
+    <button class="btn primary big start" data-icon="play" data-size="18" data-sw="2.2"><span>PLAY</span></button>
+    <div class="t-meta"><span class="t-scrap" data-icon="scrap" data-size="14"><b>0</b></span><span class="best" id="best"></span></div>
+    <p class="hint">Drag anywhere to fly · WASD or arrows on desktop<br>Guns fire on their own. Max a gun, add its base upgrade, and an elite crate turns it into an ultimate. Beat the Gatekeeper at 15:00 to clear the galaxy.</p>
+  </div>
+  <p class="tag">FINAL BUILD · 7</p>
+  <button class="btn tset" data-icon="gear" data-size="15" data-sw="2"><span>SETTINGS</span></button>
+</section>
+
+<section id="hangar" class="screen">
+  <div class="hg-inner">
+    <header class="hg-top">
+      <button class="btn hg-back" aria-label="Back" data-icon="back" data-size="18" data-sw="2.4"></button>
+      <h1>HANGAR</h1>
+      <div class="hg-scrap" data-icon="scrap" data-size="16"><b>0</b></div>
+      <button class="btn hg-set" aria-label="Settings" data-icon="gear" data-size="17" data-sw="2"></button>
+    </header>
+    <nav class="hg-tabs"><button data-tab="ship">SHIPS</button><button data-tab="pilot">PILOT</button><button data-tab="galaxy">GALAXY</button></nav>
+    <div class="hg-body"></div>
+    <footer class="hg-foot">
+      <div class="hg-sel"></div>
+      <button class="btn primary hg-launch" data-icon="play" data-size="17" data-sw="2.2"><span>LAUNCH</span></button>
+    </footer>
+  </div>
+</section>
+
+<section id="levelup" class="screen">
+  <div class="lu-inner">
+    <div class="lu-head"><h1>FORGE UPGRADE</h1><p>LEVEL 2 · CHOOSE ONE</p></div>
+    <div class="cards"></div>
+    <div class="lu-slots"></div>
+    <div class="lu-foot">
+      <button class="btn reroll" data-icon="reroll" data-size="16" data-sw="2.2"><span>REROLL 2</span></button>
+      <button class="btn skip" data-icon="skip" data-size="16" data-sw="2.2"><span>SKIP</span></button>
+      <button class="btn banish" data-icon="banish" data-size="16" data-sw="2.2"><span>BANISH 1</span></button>
+    </div>
+  </div>
+</section>
+
+<section id="chest" class="screen">
+  <div class="panel"><div class="p-in">
+    <div class="haz"></div>
+    <h1>SALVAGE CRATE</h1>
+    <div class="reward"></div>
+    <button class="btn primary chest-go" data-icon="check" data-size="16" data-sw="2.4"><span>COLLECT</span></button>
+  </div></div>
+</section>
+
+<section id="pause" class="screen">
+  <div class="panel"><div class="p-in">
+    <div class="haz"></div>
+    <h1>PAUSED</h1>
+    <p class="sub"><span class="p-gal">GALAXY 1</span> · RUN <b class="p-time">00:00</b></p>
+    <div class="p-slots"></div>
+    <div class="col">
+      <button class="btn primary p-resume" data-icon="play" data-size="16" data-sw="2.2"><span>RESUME</span></button>
+      <button class="btn p-restart" data-icon="reroll" data-size="16" data-sw="2.2"><span>RESTART RUN</span></button>
+      <button class="btn p-set" data-icon="gear" data-size="16" data-sw="2"><span>SETTINGS</span></button>
+      <button class="btn p-quit" data-icon="arrow" data-size="16" data-sw="2.2"><span>ABANDON RUN</span></button>
+    </div>
+  </div></div>
+</section>
+
+<section id="over" class="screen">
+  <div class="panel"><div class="p-in">
+    <div class="haz"></div>
+    <h1>HULL LOST</h1>
+    <div class="o-big"><b class="o-time">00:00</b><span class="o-best">NEW BEST</span></div>
+    <div class="o-stats">
+      <div><span>GALAXY</span><b class="o-gal">1</b></div>
+      <div><span>LEVEL</span><b class="o-lv">1</b></div>
+      <div><span>KILLS</span><b class="o-kills">0</b></div>
+      <div><span>SCRAP</span><b class="o-scrap">0</b></div>
+    </div>
+    <p class="o-label">DAMAGE BY WEAPON</p>
+    <div class="o-dmg"></div>
+    <div class="row2">
+      <button class="btn primary o-hangar" data-icon="arrow" data-size="16" data-sw="2.2"><span>HANGAR</span></button>
+      <button class="btn o-again" data-icon="reroll" data-size="16" data-sw="2.2"><span>RETRY</span></button>
+    </div>
+    <p class="o-note">Scrap is banked. Spend it in the Hangar on ships, refits and pilot upgrades.</p>
+  </div></div>
+</section>
+
+<section id="cleared" class="screen">
+  <div class="panel"><div class="p-in">
+    <div class="haz"></div>
+    <h1>GALAXY CLEARED</h1>
+    <p class="sub c-gal">GALAXY 1 · SLAG BELT</p>
+    <div class="o-stats">
+      <div><span>TIME</span><b class="c-time">15:00</b></div>
+      <div><span>LEVEL</span><b class="c-lv">1</b></div>
+      <div><span>KILLS</span><b class="c-kills">0</b></div>
+      <div><span>SCRAP</span><b class="c-scrap">0</b></div>
+    </div>
+    <p class="c-unlock">GALAXY 2 UNLOCKED</p>
+    <p class="o-label">DAMAGE BY WEAPON</p>
+    <div class="o-dmg c-dmg"></div>
+    <button class="btn primary c-hangar" data-icon="arrow" data-size="16" data-sw="2.2"><span>TO THE HANGAR</span></button>
+    <p class="o-note">The next galaxy starts from zero. Upgrade your ship before you launch.</p>
+  </div></div>
+</section>
+
+<section id="pick" class="screen">
+  <div class="pk-inner">
+    <h1>PICK A LOOK</h1>
+    <p>You can switch any time in Settings.</p>
+    <div class="pk-cards">
+      <button class="pk-card pk-foundry" data-v="foundry"><span class="pk-art"><i></i><b></b><u></u></span><b>FOUNDRY</b><small>Glowing metal and molten light</small></button>
+      <button class="pk-card pk-ink" data-v="ink"><span class="pk-art"><i></i><b></b><u></u></span><b>INK NOVA</b><small>Comic-book lines, flat color, no glow</small></button>
+    </div>
+  </div>
+</section>
+
+<div id="settings">
+  <div class="panel"><div class="p-in">
+    <div class="haz"></div>
+    <h1>SETTINGS</h1>
+    <div class="set-list">
+      <div class="set-row"><span>Sound effects</span><button class="tog" data-k="sound">ON</button></div>
+      <div class="set-row"><span>Music</span><button class="tog" data-k="music">ON</button></div>
+      <div class="set-row"><span>Damage numbers</span><button class="tog" data-k="nums">ON</button></div>
+      <div class="set-row"><span>Screen shake</span><button class="tog" data-k="shake">ON</button></div>
+      <div class="set-row wide"><span>Graphics</span><div class="seg" data-k="quality"><button data-v="auto">AUTO</button><button data-v="high">HIGH</button><button data-v="low">LOW</button></div></div>
+      <div class="set-row wide"><span>Theme</span><div class="seg" data-k="theme"><button data-v="foundry">FOUNDRY</button><button data-v="ink">INK NOVA</button></div></div>
+    </div>
+    <p class="set-note">Changing the theme reloads the game. Your scrap and upgrades stay.</p>
+    <button class="btn primary set-close" data-icon="check" data-size="16" data-sw="2.4"><span>DONE</span></button>
+  </div></div>
+</div>
+
+<script>
+/*JS*/
+</script>
+</body>
+</html>
