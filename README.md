@@ -66,3 +66,7 @@ node test/shots.mjs phone hud      # screenshots into test/out/ (phone, desktop 
 ## Credits
 
 [three.js](https://threejs.org) (MIT). Fonts: Saira Stencil One, Barlow Condensed and Bangers, under the [SIL Open Font License](https://openfontlicense.org), via [Fontsource](https://fontsource.org). Simplex noise by Ashima Arts and Stefan Gustavson (MIT). Some rendering techniques are adapted from Cinderwatch by kevintngo (MIT). Inspired by Vampire Survivors and Survivor.io.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled three.js is MIT too, and the fonts keep their SIL Open Font License.

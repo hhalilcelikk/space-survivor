@@ -28,7 +28,7 @@ const fonts = [
 ].join('\n');
 
 const css = fs.readFileSync(path.join(root, 'src/style.css'), 'utf8').replace(/\n\s+/g, '\n');
-const credit = `<!-- Space Survivor, build 7. Uses three.js (MIT, three.js authors), Saira Stencil One, Barlow Condensed and Bangers (SIL Open Font License), simplex noise by Ashima Arts / Stefan Gustavson (MIT). Techniques adapted from Cinderwatch by kevintngo (MIT). -->\n`;
+const credit = `<!-- Space Survivor, build 7. MIT License, (c) 2026 Space Survivor contributors: https://github.com/hhalilcelikk/space-survivor. Uses three.js (MIT, three.js authors), Saira Stencil One, Barlow Condensed and Bangers (SIL Open Font License), simplex noise by Ashima Arts / Stefan Gustavson (MIT). Techniques adapted from Cinderwatch by kevintngo (MIT). -->\n`;
 const html = fs.readFileSync(path.join(root, 'src/index.template.html'), 'utf8')
   .replace('/*FONTS*/', () => fonts)
   .replace('/*CSS*/', () => css)

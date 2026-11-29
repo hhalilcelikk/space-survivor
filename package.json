@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "A space survivor-like in a single HTML file, built with three.js.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
