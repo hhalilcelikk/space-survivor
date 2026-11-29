@@ -1,5 +1,9 @@
-// Synthesized sound effects and music (Web Audio, no files). Every sound is rate-limited so swarms never get loud.
-// Two sound sets: Foundry (metallic, low, synth) and Ink Nova (bouncy, bright, cartoon pops).
+// Synthesized sound effects (Web Audio, no files) and one music track per look. Every effect is rate-limited so
+// swarms never get loud. Two sound sets: Foundry (metallic, low, synth) and Ink Nova (bouncy, bright, cartoon pops).
+import { MUSIC } from './music.js';
+
+// how loud the music sits in the mix (LUFS); the combat sound effects measure about -32 LUFS
+const MUSIC_LUFS = -29;
 const GAP = {
   pulse: 0.06, pellet: 0.1, seeker: 0.14, arc: 0.1, rail: 0.25, hit: 0.035, boom: 0.045, big: 0.2, gem: 0.03, level: 0.3, evolve: 0.5, hurt: 0.12, alarm: 0.8,
   chest: 0.4, ui: 0.05, rock: 0.08, flak: 0.12, mine: 0.12, disc: 0.09, orbital: 0.12, plasma: 0.14, cryo: 0.3, shatter: 0.06, heal: 0.2, lance: 0.2, mortar: 0.25,
@@ -7,18 +11,22 @@ const GAP = {
 };
 
 export class Sfx {
-  constructor(on = true, style = 'foundry') { this.ctx = null; this.on = on; this.style = style; this.last = {}; this.gemN = 0; this.musicOn = false; this.mus = null; }
+  constructor(on = true, style = 'foundry') {
+    this.ctx = null; this.on = on; this.style = style; this.last = {}; this.gemN = 0;
+    this.musicOn = false; this.mus = null; this.track = MUSIC[style] || null; this.musicReq = null; this.musicBuf = null;
+  }
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
       const c = this.ctx = new AC();
-      this.out = c.createGain(); this.out.gain.value = 1;
       this.master = c.createGain(); this.master.gain.value = this.on ? 0.55 : 0;
       this.mbus = c.createGain(); this.mbus.gain.value = 0;
+      // effects get glued by a compressor; the music skips it (so explosions don't pump it) and both meet a safety limiter
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.2;
-      this.master.connect(comp); this.mbus.connect(comp); comp.connect(c.destination);
+      const lim = c.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+      this.master.connect(comp); comp.connect(lim); this.mbus.connect(lim); lim.connect(c.destination);
       const len = c.sampleRate * 1.0, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
@@ -121,55 +129,53 @@ export class Sfx {
     }
   }
 
-  // ---------------------------------------------------------------- music: a slow generative loop per theme
+  // ---------------------------------------------------------------- music: one track per look (made with ElevenLabs Music)
+  // The file plays its intro once, then loops between track.loop[0] and track.loop[1]. Both sit on bar lines and the
+  // last bar is already crossfaded into the bar before the loop start (tools/music-loop.py), so the loop is seamless.
+  loadMusic() {
+    if (!this.musicReq) {
+      const ok = this.track && typeof fetch === 'function' && location.protocol !== 'file:';
+      this.musicReq = ok ? fetch(this.track.src).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : Promise.resolve(null);
+    }
+    return this.musicReq;
+  }
+  decodeMusic() {
+    if (!this.musicBuf) {
+      const c = this.ctx;
+      this.musicBuf = this.loadMusic().then((data) => data && new Promise((res) => {
+        try { c.decodeAudioData(data, res, () => res(null)); } catch (_) { res(null); }
+      }));
+    }
+    return this.musicBuf;
+  }
   music(on) {
     this.musicOn = on;
+    if (on) this.loadMusic();
     if (!this.ctx) return;
     if (on) this.startMusic(); else this.stopMusic();
   }
   startMusic() {
     const c = this.ctx;
-    if (!c) return;
-    this.mbus.gain.setTargetAtTime(this.style === 'ink' ? 0.16 : 0.2, c.currentTime, 0.6);
-    if (this.mus) return;
-    const ink = this.style === 'ink';
-    const bpm = ink ? 112 : 84, step = 60 / bpm / 2; // eighth notes
-    // Foundry: A minor drone with a metallic pulse; Ink: C major pentatonic bounce
-    const root = ink ? 130.81 : 110, scale = ink ? [0, 2, 4, 7, 9, 12, 14, 16] : [0, 3, 5, 7, 10, 12, 15, 17];
-    const prog = ink ? [0, 5, 3, 4] : [0, 0, 3, 5]; // chord roots in scale steps, one per bar
-    const hz = (deg, oct = 0) => root * Math.pow(2, (scale[((deg % scale.length) + scale.length) % scale.length] + 12 * (oct + Math.floor(deg / scale.length))) / 12);
-    let next = c.currentTime + 0.1, n = 0;
-    // a soft pad under everything
-    const pad = c.createGain(); pad.gain.value = 0; pad.connect(this.mbus);
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = ink ? 1400 : 700; lp.Q.value = 0.5; lp.connect(pad);
-    const oscs = [0, 7, 12].map((semi, i) => { const o = c.createOscillator(); o.type = ink ? 'triangle' : 'sawtooth'; o.frequency.value = root * Math.pow(2, semi / 12) / (ink ? 1 : 2); o.detune.value = (i - 1) * 7; o.connect(lp); o.start(); return o; });
-    pad.gain.setTargetAtTime(ink ? 0.05 : 0.08, c.currentTime, 2);
-    const tick = () => {
-      if (!this.mus) return;
-      while (next < c.currentTime + 0.25) {
-        const bar = Math.floor(n / 8) % prog.length, beat = n % 8, ch = prog[bar];
-        if (beat === 0) oscs.forEach((o, i) => o.frequency.setTargetAtTime(hz(ch + [0, 2, 4][i], ink ? 0 : -1), next, 0.4));
-        if (ink) {
-          if (beat % 2 === 0) this.tone('triangle', hz(ch, -1) * (beat === 4 ? 1.5 : 1), hz(ch, -1), 0.18, 0.05, next, 900, this.mbus);
-          if (beat === 2 || beat === 6) this.noise(0.04, 0.03, next, 'highpass', 7000, 6000, 0.7, this.mbus);
-          if ((n * 7) % 5 < 2) this.tone('square', hz(ch + [2, 4, 5, 7][(n * 3) % 4], 1), hz(ch + [2, 4, 5, 7][(n * 3) % 4], 1), 0.09, 0.012, next, 2600, this.mbus);
-        } else {
-          if (beat === 0 || beat === 5) { this.tone('sine', 62, 38, 0.3, 0.09, next, null, this.mbus); this.noise(0.05, 0.015, next, 'bandpass', 1800, 900, 3, this.mbus); }
-          if (beat === 3 || beat === 7) this.noise(0.12, 0.012, next, 'bandpass', 5200, 3800, 6, this.mbus);
-          if ((n * 5) % 7 < 2) this.tone('triangle', hz(ch + [0, 2, 4, 7][(n * 3) % 4], 1), hz(ch + [0, 2, 4, 7][(n * 3) % 4], 1) * 0.997, 0.45, 0.01, next, 1800, this.mbus);
-        }
-        next += step; n++;
-      }
-    };
-    this.mus = { oscs, pad, timer: setInterval(tick, 60) };
-    tick();
+    if (!c || this.mus || !this.track) return;
+    if (this.fading) { try { this.fading.src && this.fading.src.stop(); } catch (_) {} this.fading = null; }
+    const m = this.mus = { src: null };
+    const level = Math.pow(10, (MUSIC_LUFS - this.track.lufs) / 20);
+    this.decodeMusic().then((buf) => {
+      if (this.mus !== m || !buf) return;
+      const s = c.createBufferSource();
+      s.buffer = buf; s.loop = true;
+      s.loopStart = this.track.loop[0]; s.loopEnd = Math.min(this.track.loop[1], buf.duration);
+      s.connect(this.mbus);
+      const t = c.currentTime;
+      this.mbus.gain.cancelScheduledValues(t); this.mbus.gain.setValueAtTime(0, t); this.mbus.gain.setTargetAtTime(level, t, 0.35);
+      s.start(t); m.src = s;
+    });
   }
   stopMusic() {
     if (!this.ctx || !this.mus) return;
     const m = this.mus, t = this.ctx.currentTime;
-    this.mbus.gain.setTargetAtTime(0, t, 0.3);
-    clearInterval(m.timer);
-    setTimeout(() => { for (const o of m.oscs) try { o.stop(); } catch (_) {} m.pad.disconnect(); }, 1500);
-    this.mus = null;
+    this.mbus.gain.cancelScheduledValues(t); this.mbus.gain.setTargetAtTime(0, t, 0.3);
+    this.mus = null; this.fading = m;
+    setTimeout(() => { if (this.fading === m) { try { m.src && m.src.stop(); } catch (_) {} this.fading = null; } }, 1500);
   }
 }

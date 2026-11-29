@@ -39,4 +39,10 @@ const html = fs.readFileSync(path.join(root, 'src/index.template.html'), 'utf8')
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.html'), html);
 if (!dev) fs.writeFileSync(path.join(root, 'index.html'), html);
+// the music tracks live next to the page in music/; the test copy gets them too
+const mdir = path.join(root, 'music');
+if (fs.existsSync(mdir)) {
+  fs.mkdirSync(path.join(root, 'dist/music'), { recursive: true });
+  for (const f of fs.readdirSync(mdir)) if (f.endsWith('.mp3')) fs.copyFileSync(path.join(mdir, f), path.join(root, 'dist/music', f));
+}
 console.log(dev ? 'dist/index.html' : 'index.html + dist/index.html', (html.length / 1024).toFixed(0) + ' KB', '(js ' + (js.length / 1024).toFixed(0) + ' KB)');

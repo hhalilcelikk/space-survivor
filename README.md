@@ -24,7 +24,7 @@ Each run is fifteen minutes in one galaxy. Kills drop XP crystals, and every lev
 | WASD / arrows | Fly |
 | Tap or click a card | Choose an upgrade |
 | Esc / P | Pause |
-| M | Sound on / off |
+| M | Sound effects on / off |
 
 ## What's in it
 
@@ -33,7 +33,8 @@ Each run is fifteen minutes in one galaxy. Kills drop XP crystals, and every lev
 - 11 enemy types, elites with five affixes (volatile, shielded, swift, splitting, summoner) and three bosses
 - The Hangar: 6 ships, each with its own starting gun, plus ship refits and 13 pilot upgrades, all bought with scrap
 - Two looks, picked on first launch and switchable in Settings: Red Giant Foundry (molten metal and glow) and Ink Nova (comic-book ink and halftone)
-- Sound effects and music generated in code with Web Audio; settings for quality, damage numbers and screen shake; progress saved in your browser
+- Music made with ElevenLabs Music: a dark synth-thriller loop for Foundry and a bouncy cartoon-funk loop for Ink Nova
+- Sound effects generated in code with Web Audio; settings for quality, damage numbers and screen shake; progress saved in your browser
 
 <p>
   <img src="media/foundry.jpg" width="49%" alt="The Red Giant Foundry look">
@@ -42,7 +43,7 @@ Each run is fifteen minutes in one galaxy. Kills drop XP crystals, and every lev
 
 ## Build
 
-The game is ES modules in `src/`, on three.js r187. `build.mjs` bundles them with esbuild, together with the CSS and three fonts, into one self-contained HTML file of about 1 MB that also opens straight from disk.
+The game is ES modules in `src/`, on three.js r187. `build.mjs` bundles them with esbuild, together with the CSS and three fonts, into one self-contained HTML file of about 1 MB that also opens straight from disk. The two music tracks in `music/` load next to it over the web; without them (opened from disk, say) the game still plays, just without music.
 
 ```
 npm install
@@ -57,6 +58,16 @@ npm run build   # writes index.html (published) and dist/index.html (used by the
 node test/sim.mjs 15 7             # balance sim of a 15-minute run in Node, no rendering
 node test/play.mjs desktop basic   # plays the game in a browser and reports errors
 node test/shots.mjs phone hud      # screenshots into test/out/ (phone, desktop or land)
+node test/music.mjs                # serves dist/ over http: both tracks load, loop and line up at the seam
+```
+
+## Music
+
+Each look has one track from ElevenLabs Music (`eleven_music_v2_5`, instrumental). `tools/music-loop.py` turns a take into a game loop: it finds the beat grid and bar lines, picks a loop of whole 4-bar phrases whose edges match, bakes a one-bar crossfade into the seam, levels it to -16 LUFS and writes the loop points to `src/music.js`. The game plays the intro once and then loops the rest.
+
+```
+python3 tools/music-loop.py analyze take1.mp3 take2.mp3   # compare takes: tempo, loudness, best loop
+python3 tools/music-loop.py make foundry take.mp3          # writes music/foundry.mp3 and its loop points
 ```
 
 ## Trailer
@@ -65,8 +76,8 @@ node test/shots.mjs phone hud      # screenshots into test/out/ (phone, desktop 
 
 ## Credits
 
-[three.js](https://threejs.org) (MIT). Fonts: Saira Stencil One, Barlow Condensed and Bangers, under the [SIL Open Font License](https://openfontlicense.org), via [Fontsource](https://fontsource.org). Simplex noise by Ashima Arts and Stefan Gustavson (MIT). Some rendering techniques are adapted from Cinderwatch by kevintngo (MIT). Inspired by Vampire Survivors and Survivor.io.
+[three.js](https://threejs.org) (MIT). Fonts: Saira Stencil One, Barlow Condensed and Bangers, under the [SIL Open Font License](https://openfontlicense.org), via [Fontsource](https://fontsource.org). Simplex noise by Ashima Arts and Stefan Gustavson (MIT). Some rendering techniques are adapted from Cinderwatch by kevintngo (MIT). Music made with ElevenLabs Music. Inspired by Vampire Survivors and Survivor.io.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The bundled three.js is MIT too, and the fonts keep their SIL Open Font License.
+MIT, see [LICENSE](LICENSE). The bundled three.js is MIT too, and the fonts keep their SIL Open Font License. The music tracks in `music/` were made with ElevenLabs Music, so their use also follows ElevenLabs' terms.

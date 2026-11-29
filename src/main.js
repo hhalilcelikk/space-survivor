@@ -79,6 +79,8 @@ const runOpts = (g) => ({
   mods: runMods(profile.get()),
 });
 const sfx = new Sfx(SET.sound, INK ? 'ink' : 'foundry');
+// fetch this look's music track in the background so it is ready by the time PLAY starts the audio
+if (SET.music) setTimeout(() => sfx.loadMusic(), 1500);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const game = new Game({ scene, time, fx, rb, theme, caps, sfx, opts: { items: [] } });
 const ui = new UI();
